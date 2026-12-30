@@ -4,7 +4,37 @@ Run every command from the repo root (`D:\Aayush_Work\minor project\Minor-Projec
 to `cd` first. No `.env` file is needed - the frontend's default API URL already matches the backend's
 default port (see "Why no .env is needed" below).
 
-## 1. Start the backend
+## 1. Start everything (recommended)
+
+From the repo root:
+
+```powershell
+.\start_demo.ps1
+```
+
+This frees ports 8000/5173/5174/5175 if anything stale is still holding them, starts the
+backend in its own window, waits until `http://127.0.0.1:8000/health` actually responds
+before touching the frontend, starts the frontend in a second window with
+`--strictPort` (so it never silently moves to 5174), and opens your browser at
+`http://localhost:5173` only once both are confirmed up. If the backend doesn't become
+healthy within ~40s it prints a clear error and stops - check the backend window it
+opened for the real exception.
+
+**Always open `http://localhost:5173`, never `http://127.0.0.1:5173`** - the backend's
+CORS is configured for the `localhost` origin specifically, so loading the app via
+`127.0.0.1` will show "backend offline" even though the backend is actually up.
+
+**If a port is still busy** (e.g. you see `EADDRINUSE` or the script's own port-free step
+didn't catch an elevated/other-user process): find and stop it yourself, then re-run
+the script -
+```powershell
+Get-NetTCPConnection -LocalPort 8000,5173,5174,5175 -State Listen | Select-Object LocalPort, OwningProcess
+Stop-Process -Id <OwningProcess> -Force
+```
+
+### Manual alternative (two windows by hand)
+
+If you'd rather not use the script:
 
 ```powershell
 cd "backend"
@@ -12,21 +42,14 @@ cd "backend"
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Leave this window open. Wait for `Application startup complete.` before moving on.
-
-## 2. Start the frontend
-
-In a **second** PowerShell window, back at the repo root:
+Leave this window open. Wait for `Application startup complete.`, then in a **second**
+PowerShell window, back at the repo root:
 
 ```powershell
-npm run dev
+npm run dev -- --port 5173 --strictPort
 ```
 
-Wait for the `Local:` URL line, then open:
-
-```
-http://localhost:5173
-```
+Wait for the `Local:` URL line, then open `http://localhost:5173` (not `127.0.0.1`).
 
 ## 3. Why no `.env` editing is needed
 
@@ -53,10 +76,9 @@ or with curl:
 curl http://127.0.0.1:8000/health
 ```
 
-Expected: `"status": "ok"`, 8 entries under `models` with **6** of them `"state": "loaded"`
+Expected: `"status": "ok"`, 6 entries under `models`, all `"state": "loaded"`
 (`tb-efficientnet_b0`, `malaria-resnet18`, `diabetes_lab`, `diabetes_clinical`, `diabetes_combined`,
-`hypertension_clinical`) and 2 `"state": "missing"` (`leukemia`, `ecg` - expected, no trained model),
-and `"llmEnabled": false`.
+`hypertension_clinical`), and `"llmEnabled": false`.
 
 ## 5. Automated checks
 
@@ -72,20 +94,16 @@ It never modifies anything - it only reads `/health`, hits the frontend's root p
 exist, and runs one real `/analyze` call per demo case. See `scripts/preflight.py` for exactly what it
 checks.
 
-## 6. One-shot startup
-
-`start_demo.ps1` (repo root) opens both windows above for you:
-
-```powershell
-.\start_demo.ps1
-```
-
 ## Troubleshooting
 
-- **Port 8000 already in use**: find and stop the old process (`netstat -ano | findstr :8000`, then
-  `taskkill /PID <pid> /F`), or pass a different `--port` to uvicorn AND set `VITE_API_URL` to match in a
-  frontend `.env` file.
+- **Port 8000 (or 5173/5174/5175) already in use**: `start_demo.ps1` frees these automatically on every
+  run; to do it by hand, `Get-NetTCPConnection -LocalPort 8000 -State Listen` then
+  `Stop-Process -Id <OwningProcess> -Force`, or pass a different `--port` to uvicorn AND set `VITE_API_URL`
+  to match in a frontend `.env` file.
 - **`/health` shows fewer than 6 loaded models**: the `backend/artifacts/` files are missing or
-  corrupted - re-check they're present (see "model file tracking" note below) before the demo.
-- **CORS error in the browser console**: you started the frontend on a port other than 5173, or the
-  backend's `CORS_ORIGINS` env var was overridden - see the table above.
+  corrupted - re-check they're present before the demo.
+- **Dashboard shows "backend offline" even though the backend window looks fine**: you're almost
+  certainly viewing `http://127.0.0.1:5173` instead of `http://localhost:5173` - the backend's CORS only
+  allows the `localhost` origin. Reload at `http://localhost:5173`.
+- **CORS error in the browser console**: same as above, or the backend's `CORS_ORIGINS` env var was
+  overridden - see the table in section 3.
