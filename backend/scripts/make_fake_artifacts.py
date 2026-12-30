@@ -91,16 +91,16 @@ def make_tabular(out_dir: Path, seed: int = 0):
         json.dump(fusion_override, f, indent=2)
 
 
-def make_image_and_ecg(artifacts_dir: Path):
+def make_image(artifacts_dir: Path):
     try:
         import torch
     except ImportError:
-        print("torch not installed - skipping fake image/ECG checkpoints (tabular fake artifacts still written).")
+        print("torch not installed - skipping fake image checkpoints (tabular fake artifacts still written).")
         return
 
     from app.predictors.image import TinyTestCnn  # a few KB, not a real architecture - see image.py
 
-    for disease, folder in (("tb", "tb"), ("malaria", "malaria"), ("leukemia", "leukemia")):
+    for disease, folder in (("tb", "tb"), ("malaria", "malaria")):
         out = artifacts_dir / folder
         out.mkdir(parents=True, exist_ok=True)
         arch = "tiny_test_cnn"
@@ -119,25 +119,6 @@ def make_image_and_ecg(artifacts_dir: Path):
         with open(out / "comparison.json", "w") as f:
             json.dump(meta, f, indent=2)
 
-    from app.predictors.ecg import Cnn1dSmall  # same arch the registry will rebuild on load
-
-    out = artifacts_dir / "ecg"
-    out.mkdir(parents=True, exist_ok=True)
-    model = Cnn1dSmall()
-    torch.save(
-        dict(task="hypertension_ecg_screen", arch="cnn1d_small", state_dict=model.state_dict(),
-             input_len=187, threshold=0.5, classes=["normal", "abnormal"],
-             metrics=_fake_metrics(), test_auc=0.7),
-        out / "ecg_best.pt",
-    )
-    meta = {
-        "task": "hypertension_ecg_screen", "selected": "cnn1d_small",
-        "results": [{"arch": "cnn1d_small", "test_auc": 0.7, "tuned": _fake_metrics()}],
-        "fake": True, "note": "FAKE TEST ARTIFACT for local development only.",
-    }
-    with open(out / "comparison.json", "w") as f:
-        json.dump(meta, f, indent=2)
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -145,7 +126,7 @@ def main():
     args = ap.parse_args()
     out_dir = Path(args.out)
     make_tabular(out_dir / "tabular")
-    make_image_and_ecg(out_dir)
+    make_image(out_dir)
     print(f"Fake artifacts written to {out_dir}")
 
 

@@ -25,7 +25,6 @@ from . import schemas
 from . import validation
 from . import uncertainty as uncertainty_mod
 from .config import get_settings
-from .predictors.ecg import parse_heartbeat
 from .registry import Registry
 from .store import Store
 
@@ -61,11 +60,9 @@ FIELD_TO_COLUMN = {"sex": "gender", "hba1c": "HbA1c_level", "blood_glucose": "bl
 FILE_SLOTS = {
     "chestXray": ("tb", "tuberculosis"),
     "bloodSmearCell": ("malaria", "malaria"),
-    "bloodSmearField": ("leukemia", "leukemia"),
 }
-# Every file-driven modality's underlying registry slot, incl. ecg (not itself a
-# FILE_SLOTS entry since its condition, hypertension, can also be assessed without it).
-MODALITY_SLOT_ID = {"chestXray": "tb", "bloodSmearCell": "malaria", "bloodSmearField": "leukemia", "ecg": "ecg"}
+# Every file-driven modality's underlying registry slot.
+MODALITY_SLOT_ID = {"chestXray": "tb", "bloodSmearCell": "malaria"}
 
 LAB_FIELD_LABELS = {"hba1c": "HbA1c", "blood_glucose": "blood glucose"}
 CLINICAL_FIELD_LABELS = {
@@ -236,32 +233,6 @@ def _run_analysis(
         else:
             predictions.append(_to_prediction(pred))
 
-    ecg_upload = files.get("ecg")
-    if ecg_upload is not None:
-        if not _model_loaded_for_modality("ecg"):
-            ecg_slot = registry.slots.get("ecg")
-            reason = (ecg_slot.reason if ecg_slot else None) or "model not available"
-            ignored_inputs.append({"modality": "ecg", "filename": ecg_upload.filename, "reason": reason})
-        else:
-            provided["ecg"] = True
-            raw = ecg_upload.file.read()
-            if len(raw) > validation.MAX_UPLOAD_BYTES:
-                issues_by_modality["ecg"].append("file exceeds 15 MB")
-                predictions.append(_skipped("ecg", "ecg", "hypertension"))
-            else:
-                try:
-                    values = parse_heartbeat(raw)
-                except ValueError as e:
-                    issues_by_modality["ecg"].append(str(e))
-                    predictions.append(_skipped("ecg", "ecg", "hypertension"))
-                else:
-                    pred = registry.run_ecg(values)
-                    if pred is None:
-                        issues_by_modality["ecg"].append("ecg: model not available")
-                        predictions.append(_skipped("ecg", "ecg", "hypertension"))
-                    else:
-                        predictions.append(_to_prediction(pred))
-
     # A modality is 'available' only if >=1 of its models actually ran (status 'ok') -
     # partial/invalid input that ran nothing is reported as 'missing' with the reason why.
     ran_modalities = {p["modality"] for p in predictions if p["status"] == "ok"}
@@ -328,7 +299,14 @@ def _run_analysis(
         "finalSummary": final_summary,
     }
     store.add_analysis(analysis)
-    store.update_patient(patient["id"], lastAnalysisAt=analysis["createdAt"], currentRisk=fusion["overallRisk"])
+    # Accumulates across a patient's analyses (union, not just the latest run), restricted
+    # to real input modalities - never clinicalLab, which is a fusion-internal signal, not
+    # something the caller themselves uploaded/typed as its own modality.
+    available_modalities = sorted(set(patient.get("availableModalities") or []) | set(modalities_used))
+    store.update_patient(
+        patient["id"], lastAnalysisAt=analysis["createdAt"], currentRisk=fusion["overallRisk"],
+        availableModalities=available_modalities,
+    )
     return analysis
 
 
@@ -388,8 +366,6 @@ async def analyze(
     blood_glucose: float | None = Form(None),
     chest_xray: UploadFile | None = File(None),
     smear_cell: UploadFile | None = File(None),
-    smear_field: UploadFile | None = File(None),
-    ecg: UploadFile | None = File(None),
 ):
     patient = store.get_patient(patient_id)
     if not patient:
@@ -404,7 +380,7 @@ async def analyze(
     validation.validate_clinical_fields(age=age, sex=sex, bmi=bmi, smoking_history=smoking_history)
     validation.validate_lab_fields(hba1c=hba1c, blood_glucose=blood_glucose)
 
-    files = {"chestXray": chest_xray, "bloodSmearCell": smear_cell, "bloodSmearField": smear_field, "ecg": ecg}
+    files = {"chestXray": chest_xray, "bloodSmearCell": smear_cell}
     usable_file_provided = any(
         f is not None and _model_loaded_for_modality(modality) for modality, f in files.items()
     )

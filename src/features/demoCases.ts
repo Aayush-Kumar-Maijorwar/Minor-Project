@@ -7,7 +7,7 @@ export interface DemoCase {
   patient: { name: string; age: number; sex: 'male' | 'female' | 'other' };
   clinical?: ClinicalValues;
   lab?: LabValues;
-  files?: { chestXray?: string; smearCell?: string; smearField?: string; ecg?: string };
+  files?: { chestXray?: string; smearCell?: string };
   groundTruth?: Record<string, string>;
   /** Set when this case's image disagrees with its own ground truth (a model false
    * alarm or miss) - see backend/scripts/sample_audit.py. Shown as a tag so the
@@ -37,7 +37,5 @@ export async function loadDemoCaseFiles(demoCase: DemoCase): Promise<AnalysisFil
   const f = demoCase.files;
   if (f?.chestXray) files.chestXray = await urlToFile(f.chestXray, 'chest_xray.png');
   if (f?.smearCell) files.smearCell = await urlToFile(f.smearCell, 'smear_cell.png');
-  if (f?.smearField) files.smearField = await urlToFile(f.smearField, 'smear_field.png');
-  if (f?.ecg) files.ecg = await urlToFile(f.ecg, 'ecg.csv');
   return files;
 }

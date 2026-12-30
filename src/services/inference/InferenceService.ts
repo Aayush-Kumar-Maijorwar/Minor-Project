@@ -35,8 +35,6 @@ export interface LabValues {
 export interface AnalysisFiles {
   chestXray?: File;
   smearCell?: File;
-  smearField?: File;
-  ecg?: File;
 }
 
 export interface RunAnalysisInput {
@@ -67,6 +65,7 @@ export interface HealthStatus {
   models: HealthModelStatus[];
   versions: { sklearn?: string | null; torch?: string | null };
   llmEnabled: boolean;
+  conditionsInScope?: Condition[];
 }
 
 /** A structured, field-aware error for form validation (HTTP 422 from the backend). */

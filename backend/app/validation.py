@@ -10,7 +10,6 @@ from fastapi import HTTPException
 ALLOWED_SEX = {"Female", "Male", "Other"}
 ALLOWED_SMOKING_HISTORY = {"never", "former", "current", "not current", "ever", "No Info"}
 
-ECG_REQUIRED_LEN = 187
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 MIN_IMAGE_SIDE = 32
 

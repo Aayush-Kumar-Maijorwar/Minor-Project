@@ -12,7 +12,7 @@ export const mockPatients: Patient[] = [
     status: 'active',
     lastAnalysisAt: '2026-10-01T10:00:00Z',
     currentRisk: 'low',
-    availableModalities: ['clinical', 'lab', 'ecg', 'bloodSmearCell', 'bloodSmearField', 'chestXray']
+    availableModalities: ['clinical', 'lab', 'bloodSmearCell', 'chestXray']
   },
   {
     id: 'DEMO-0002',
@@ -36,7 +36,7 @@ export const mockPatients: Patient[] = [
     status: 'active',
     lastAnalysisAt: '2026-10-03T09:15:00Z',
     currentRisk: 'high',
-    availableModalities: ['clinical', 'lab', 'ecg']
+    availableModalities: ['clinical', 'lab']
   },
   {
     id: 'DEMO-0004',
@@ -61,18 +61,6 @@ export const mockPatients: Patient[] = [
     lastAnalysisAt: '2026-10-05T08:20:00Z',
     currentRisk: 'high',
     availableModalities: ['clinical', 'bloodSmearCell']
-  },
-  {
-    id: 'DEMO-0006',
-    mrn: 'MRN-445566',
-    name: 'Emily Davis (Synthetic)',
-    age: 12,
-    sex: 'female',
-    scenarioId: 'leukemia_risk',
-    status: 'active',
-    lastAnalysisAt: '2026-10-05T16:00:00Z',
-    currentRisk: 'high',
-    availableModalities: ['clinical', 'lab', 'bloodSmearField']
   },
   {
     id: 'DEMO-0007',

@@ -11,9 +11,8 @@ from datetime import datetime, timezone
 UPLOAD_HINTS = {
     "tuberculosis": "a chest X-ray",
     "malaria": "a blood smear",
-    "leukemia": "a blood smear",
     "diabetes": "clinical or lab data",
-    "hypertension": "clinical data or an ECG",
+    "hypertension": "clinical data",
 }
 
 

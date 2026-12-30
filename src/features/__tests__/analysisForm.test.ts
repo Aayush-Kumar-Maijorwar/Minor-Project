@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  clinicalFormSchema, labFormSchema, parseEcgText, validateEcgValues,
-  hasAtLeastOneInput, conditionsAssessableBy, missingFieldsHints, ECG_REQUIRED_LENGTH
+  clinicalFormSchema, labFormSchema,
+  hasAtLeastOneInput, conditionsAssessableBy, missingFieldsHints
 } from '../analysisForm';
 
 describe('clinicalFormSchema / labFormSchema ranges', () => {
@@ -33,33 +33,6 @@ describe('clinicalFormSchema / labFormSchema ranges', () => {
   });
 });
 
-describe('ECG 187-value validation', () => {
-  it('accepts exactly 187 comma-separated numbers', () => {
-    const text = Array.from({ length: ECG_REQUIRED_LENGTH }, (_, i) => i * 0.01).join(',');
-    const values = parseEcgText(text);
-    expect(values.length).toBe(187);
-    expect(validateEcgValues(values)).toBeNull();
-  });
-
-  it('rejects too few or too many values, naming the count', () => {
-    const tooFew = parseEcgText(Array.from({ length: 100 }, () => '0.1').join(','));
-    expect(validateEcgValues(tooFew)).toMatch(/187-sample heartbeat/);
-    expect(validateEcgValues(tooFew)).toMatch(/100/);
-
-    const tooMany = parseEcgText(Array.from({ length: 200 }, () => '0.1').join(','));
-    expect(validateEcgValues(tooMany)).toMatch(/187-sample heartbeat/);
-  });
-
-  it('rejects non-numeric content', () => {
-    const values = parseEcgText('0.1,0.2,abc,0.4');
-    expect(validateEcgValues(values)).toMatch(/non-numeric/);
-  });
-
-  it('parses whitespace/semicolon/newline delimited values too', () => {
-    const values = parseEcgText('0.1 0.2\n0.3;0.4');
-    expect(values).toEqual([0.1, 0.2, 0.3, 0.4]);
-  });
-});
 
 describe('hasAtLeastOneInput', () => {
   it('is false when nothing is filled in', () => {
@@ -96,8 +69,8 @@ describe('conditionsAssessableBy', () => {
 
   it('lists file-driven conditions', () => {
     const file = new File(['x'], 'x.png');
-    const result = conditionsAssessableBy({ files: { chestXray: file, ecg: file } });
-    expect(result).toEqual(expect.arrayContaining(['Tuberculosis', 'Hypertension']));
+    const result = conditionsAssessableBy({ files: { chestXray: file, smearCell: file } });
+    expect(result).toEqual(expect.arrayContaining(['Tuberculosis', 'Malaria']));
   });
 });
 

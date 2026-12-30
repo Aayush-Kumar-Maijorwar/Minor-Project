@@ -30,7 +30,7 @@ def test_incomplete_data_flag_lists_upload_hints():
     incomplete = next(f for f in flags if f["severity"] == "incomplete_data")
     assert incomplete["reason"].startswith("Not assessed: ")
     assert "tuberculosis (upload a chest X-ray)" in incomplete["reason"]
-    assert "hypertension (upload clinical data or an ECG)" in incomplete["reason"]
+    assert "hypertension (upload clinical data)" in incomplete["reason"]
 
 
 def test_review_required_flag_when_fused_score_exceeds_point_eight():

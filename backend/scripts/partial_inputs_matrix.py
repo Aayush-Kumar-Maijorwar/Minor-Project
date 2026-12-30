@@ -14,7 +14,7 @@ from pathlib import Path
 import httpx
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-ALL_CONDITIONS = ["diabetes", "hypertension", "malaria", "leukemia", "tuberculosis"]
+ALL_CONDITIONS = ["diabetes", "hypertension", "malaria", "tuberculosis"]
 
 LAB_POSITIVE = {"hba1c": "9.0", "blood_glucose": "240"}
 CLINICAL_POSITIVE = {
@@ -31,7 +31,6 @@ COMBINATIONS = [
     ("X-ray + lab", LAB_POSITIVE, ["chest_xray"]),
     ("X-ray + malaria cell + lab + clinical", {**LAB_POSITIVE, **CLINICAL_POSITIVE}, ["chest_xray", "smear_cell"]),
     ("HbA1c without glucose", {"hba1c": "7.0"}, []),
-    ("leukemia field image only", {}, ["smear_field"]),
     ("no inputs", {}, []),
 ]
 
@@ -40,8 +39,7 @@ def load_sample_bytes():
     tb = (BACKEND_DIR / "artifacts" / "tb" / "samples" / "tb_pos_1.png").read_bytes()
     malaria = (BACKEND_DIR / "artifacts" / "malaria" / "samples" / "malaria_pos_1.png").read_bytes()
     return {"chest_xray": ("tb.png", tb, "image/png"),
-            "smear_cell": ("malaria.png", malaria, "image/png"),
-            "smear_field": ("field.png", malaria, "image/png")}  # no leukemia model loaded; never run on this
+            "smear_cell": ("malaria.png", malaria, "image/png")}
 
 
 def main():

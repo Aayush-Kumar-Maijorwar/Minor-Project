@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-ALL_CONDITIONS = ["diabetes", "hypertension", "malaria", "leukemia", "tuberculosis"]
-ALL_MODALITIES = ["bloodSmearCell", "bloodSmearField", "chestXray", "ecg", "clinical", "lab"]
+ALL_CONDITIONS = ["diabetes", "hypertension", "malaria", "tuberculosis"]
+ALL_MODALITIES = ["bloodSmearCell", "chestXray", "clinical", "lab"]
 
 # Overall risk escalates to 'review_required' when a condition is high AND at least one
 # contributing model's raw probability is this extreme.

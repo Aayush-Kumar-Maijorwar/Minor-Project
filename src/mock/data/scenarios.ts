@@ -17,7 +17,6 @@ export const scenarios: ScenarioDef[] = [
       diabetes: 0.1,
       hypertension: 0.15,
       malaria: 0.05,
-      leukemia: 0.02,
       tuberculosis: 0.08
     }
   },
@@ -29,7 +28,6 @@ export const scenarios: ScenarioDef[] = [
       diabetes: 0.85,
       hypertension: 0.4,
       malaria: 0.05,
-      leukemia: 0.02,
       tuberculosis: 0.08
     },
     clinicalDataOverride: { fastingGlucose: 155, hba1c: 7.2, bmi: 31 }
@@ -37,12 +35,11 @@ export const scenarios: ScenarioDef[] = [
   {
     id: 'hypertension_risk',
     name: 'Hypertension Risk',
-    description: 'Patient with elevated blood pressure and abnormal ECG patterns.',
+    description: 'Patient with elevated blood pressure and clinical risk factors.',
     latentRisks: {
       diabetes: 0.3,
       hypertension: 0.88,
       malaria: 0.05,
-      leukemia: 0.02,
       tuberculosis: 0.08
     },
     clinicalDataOverride: { systolicBP: 160, diastolicBP: 95 }
@@ -55,7 +52,6 @@ export const scenarios: ScenarioDef[] = [
       diabetes: 0.1,
       hypertension: 0.2,
       malaria: 0.05,
-      leukemia: 0.02,
       tuberculosis: 0.75
     }
   },
@@ -67,19 +63,6 @@ export const scenarios: ScenarioDef[] = [
       diabetes: 0.1,
       hypertension: 0.1,
       malaria: 0.92,
-      leukemia: 0.02,
-      tuberculosis: 0.05
-    }
-  },
-  {
-    id: 'leukemia_risk',
-    name: 'Leukemia Risk',
-    description: 'Blood smear shows abnormal white blood cell patterns.',
-    latentRisks: {
-      diabetes: 0.1,
-      hypertension: 0.1,
-      malaria: 0.05,
-      leukemia: 0.85,
       tuberculosis: 0.05
     }
   },
@@ -91,7 +74,6 @@ export const scenarios: ScenarioDef[] = [
       diabetes: 0.6,
       hypertension: 0.7,
       malaria: 0.1,
-      leukemia: 0.05,
       tuberculosis: 0.1
     }
   }

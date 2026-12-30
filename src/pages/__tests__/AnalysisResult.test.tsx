@@ -26,15 +26,14 @@ function buildAnalysis(): Analysis {
       perCondition: [
         { condition: 'tuberculosis', fusedScore: 0.71, riskLevel: 'high', contributions: [{ modality: 'chestXray', modelId: 'tb-x', weight: 1, score: 0.71, threshold: 0.42 }] },
         { condition: 'malaria', fusedScore: 0, riskLevel: 'not_assessed', contributions: [] },
-        { condition: 'leukemia', fusedScore: 0, riskLevel: 'not_assessed', contributions: [] },
         { condition: 'diabetes', fusedScore: 0, riskLevel: 'not_assessed', contributions: [] },
         { condition: 'hypertension', fusedScore: 0, riskLevel: 'not_assessed', contributions: [] }
       ],
       overallRisk: 'high',
       modalitiesUsed: ['chestXray'],
-      modalitiesExcluded: ['lab', 'clinical', 'ecg', 'bloodSmearCell', 'bloodSmearField'],
+      modalitiesExcluded: ['lab', 'clinical', 'bloodSmearCell'],
       assessedConditions: ['tuberculosis'],
-      notAssessedConditions: ['malaria', 'leukemia', 'diabetes', 'hypertension'],
+      notAssessedConditions: ['malaria', 'diabetes', 'hypertension'],
       fusionVersion: 'v1',
       simulated: false,
       note: ''
@@ -42,21 +41,22 @@ function buildAnalysis(): Analysis {
     explainability: [],
     uncertainty: {
       confidence: 0.8, uncertaintyLevel: 'low', reliability: 'limited',
-      dataCompleteness: { available: 1, total: 5, missing: [] }, modelStatus: 'ok', messages: []
+      dataCompleteness: { available: 1, total: 4, missing: [] }, modelStatus: 'ok', messages: []
     },
     flags: [],
     versions: { models: {}, fusion: 'v1' },
     narrative: {
-      headline: 'Priority: REVIEW. Tuberculosis flagged. 4 of 5 conditions not assessed.',
+      headline: 'Priority: REVIEW. Tuberculosis flagged. 3 of 4 conditions not assessed.',
       priority: 'review',
       conditions: [
         { condition: 'tuberculosis', level: 'high', line: 'Tuberculosis: FLAGGED (score 0.71, flag threshold 0.42).' }
       ],
-      notAssessed: 'Malaria, Leukemia, Diabetes, Hypertension: not assessed.',
+      notAssessed: 'Malaria, Diabetes, Hypertension: not assessed.',
       disclaimer: 'Decision support only; not a diagnosis.',
       generatedBy: 'template'
     },
-    submittedValues: { clinical: null, lab: null }
+    submittedValues: { clinical: null, lab: null },
+    conditionsInScope: ['diabetes', 'hypertension', 'malaria', 'tuberculosis']
   };
 }
 
@@ -91,7 +91,7 @@ describe('AnalysisResult', () => {
     await screen.findByText(/Priority: REVIEW/);
 
     const notAssessedBadges = screen.getAllByText('Not assessed');
-    expect(notAssessedBadges.length).toBe(4); // malaria, leukemia, diabetes, hypertension
+    expect(notAssessedBadges.length).toBe(3); // malaria, diabetes, hypertension
 
     for (const badge of notAssessedBadges) {
       const pill = badge.closest('div');
@@ -113,7 +113,7 @@ describe('AnalysisResult', () => {
 
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalled());
     const copied = (navigator.clipboard.writeText as any).mock.calls[0][0] as string;
-    expect(copied).toContain('Priority: REVIEW. Tuberculosis flagged. 4 of 5 conditions not assessed.');
+    expect(copied).toContain('Priority: REVIEW. Tuberculosis flagged. 3 of 4 conditions not assessed.');
     expect(copied).toContain('Tuberculosis: FLAGGED (score 0.71, flag threshold 0.42).');
     expect(copied).toContain('Decision support only; not a diagnosis.');
   });
@@ -126,13 +126,13 @@ describe('AnalysisResult', () => {
 
   it('shows the diabetes strategyUsed and which models were excluded', async () => {
     const analysis = buildAnalysis();
-    analysis.fusion.perCondition[3] = {
+    analysis.fusion.perCondition[2] = {
       condition: 'diabetes', fusedScore: 0.8, riskLevel: 'high',
       contributions: [{ modality: 'clinicalLab', modelId: 'diabetes_combined', weight: 1, score: 0.9, threshold: 0.4 }],
       strategyUsed: 'combined', notUsedModelIds: ['diabetes_lab', 'diabetes_clinical']
     };
     analysis.fusion.assessedConditions = ['tuberculosis', 'diabetes'];
-    analysis.fusion.notAssessedConditions = ['malaria', 'leukemia', 'hypertension'];
+    analysis.fusion.notAssessedConditions = ['malaria', 'hypertension'];
     analysis.narrative!.conditions.push({ condition: 'diabetes', level: 'high', line: 'Diabetes: FLAGGED.' });
 
     renderWithState(analysis);

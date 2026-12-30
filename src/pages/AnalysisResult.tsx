@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { LineChart, Line, ResponsiveContainer, YAxis } from 'recharts';
 import {
   AlertTriangle, CheckCircle2, HelpCircle, AlertCircle, ChevronDown, ChevronUp,
   Printer, Copy, Sparkles, Code
@@ -14,18 +13,16 @@ import { useBackendStatus, isFakeHealth } from '@/features/useBackendStatus';
 import { Analysis, Condition, FusionConditionResult, Narrative } from '@/types';
 import { AnalysisFiles } from '@/services/inference/InferenceService';
 import { ReplayRecord } from '@/features/replay';
-import { parseEcgText } from '@/features/analysisForm';
 
-const CONDITION_ORDER: Condition[] = ['tuberculosis', 'malaria', 'leukemia', 'diabetes', 'hypertension'];
+const CONDITION_ORDER: Condition[] = ['tuberculosis', 'malaria', 'diabetes', 'hypertension'];
 const CONDITION_LABELS: Record<Condition, string> = {
-  tuberculosis: 'Tuberculosis', malaria: 'Malaria', leukemia: 'Leukemia', diabetes: 'Diabetes', hypertension: 'Hypertension'
+  tuberculosis: 'Tuberculosis', malaria: 'Malaria', diabetes: 'Diabetes', hypertension: 'Hypertension'
 };
 const UPLOAD_HINTS: Record<Condition, string> = {
   tuberculosis: 'Add a chest X-ray to check tuberculosis.',
   malaria: 'Add a blood-smear cell image to check malaria.',
-  leukemia: 'Add a blood-smear field image to check leukemia.',
   diabetes: 'Add clinical or lab data to check diabetes.',
-  hypertension: 'Add clinical data or an ECG to check hypertension.'
+  hypertension: 'Add clinical data to check hypertension.'
 };
 
 const LEVEL_DISPLAY: Record<string, { word: string; icon: React.ElementType; color: string; bg: string }> = {
@@ -148,27 +145,6 @@ function ConditionCard({ result, narrative, explainability }: {
   );
 }
 
-function EcgWaveform({ file }: { file: File }) {
-  const [values, setValues] = useState<number[] | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    file.text().then(text => { if (!cancelled) setValues(parseEcgText(text)); });
-    return () => { cancelled = true; };
-  }, [file]);
-  if (!values) return <div className="text-xs text-slate-400">Loading ECG…</div>;
-  const data = values.map((v, i) => ({ i, v }));
-  return (
-    <div className="h-24">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data}>
-          <YAxis hide domain={['auto', 'auto']} />
-          <Line type="monotone" dataKey="v" stroke="#0d9488" dot={false} strokeWidth={1.5} />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
 export default function AnalysisResult() {
   const { id } = useParams();
   const location = useLocation();
@@ -194,6 +170,7 @@ export default function AnalysisResult() {
   const { data: health } = useBackendStatus();
 
   const [showRawJson, setShowRawJson] = useState(false);
+  const [showSummaryJson, setShowSummaryJson] = useState(false);
   const [narrative, setNarrative] = useState<Narrative | undefined>(analysis?.narrative);
   useEffect(() => setNarrative(analysis?.narrative), [analysis]);
   const [simplifying, setSimplifying] = useState(false);
@@ -251,6 +228,28 @@ export default function AnalysisResult() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 print:max-w-full">
+      {analysis.finalSummary && (
+        <Card className="border-2 border-slate-300">
+          <CardContent className="p-5 space-y-2">
+            <div className={`flex items-start text-base md:text-lg font-semibold ${priority.color}`}>
+              <PriorityIcon className="w-5 h-5 mr-2 mt-0.5 shrink-0" />
+              <span>{analysis.finalSummary.summary}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSummaryJson(s => !s)}
+              className="flex items-center text-xs text-teal-700 font-medium print:hidden"
+            >
+              Show summary JSON {showSummaryJson ? <ChevronUp className="w-3.5 h-3.5 ml-1" /> : <ChevronDown className="w-3.5 h-3.5 ml-1" />}
+            </button>
+            {showSummaryJson && (
+              <pre className="text-xs bg-slate-900 text-slate-100 rounded-md p-4 overflow-auto max-h-80">
+                {JSON.stringify(analysis.finalSummary, null, 2)}
+              </pre>
+            )}
+          </CardContent>
+        </Card>
+      )}
       {isFake && (
         <div className="bg-red-600 text-white text-center py-2 rounded-md font-semibold text-sm">
           TEST MODELS — results are meaningless
@@ -313,7 +312,7 @@ export default function AnalysisResult() {
         <CardContent className="space-y-4">
           {files && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {(['chestXray', 'smearCell', 'smearField'] as const).map(key => {
+              {(['chestXray', 'smearCell'] as const).map(key => {
                 const file = files[key];
                 if (!file) return null;
                 const url = URL.createObjectURL(file);
@@ -324,12 +323,6 @@ export default function AnalysisResult() {
                   </div>
                 );
               })}
-              {files.ecg && (
-                <div className="col-span-2 md:col-span-4">
-                  <div className="text-xs text-slate-500 mb-1">ECG waveform</div>
-                  <EcgWaveform file={files.ecg} />
-                </div>
-              )}
             </div>
           )}
 

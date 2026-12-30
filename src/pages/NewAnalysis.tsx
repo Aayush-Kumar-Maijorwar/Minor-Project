@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Activity, AlertTriangle, Upload, X, Sparkles } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
@@ -11,7 +11,7 @@ import { inferenceService } from '@/services/inference';
 import { useBackendStatus } from '@/features/useBackendStatus';
 import {
   clinicalFormSchema, labFormSchema, SMOKING_HISTORY_VALUES,
-  parseEcgText, validateEcgValues, hasAtLeastOneInput, conditionsAssessableBy, missingFieldsHints
+  hasAtLeastOneInput, conditionsAssessableBy, missingFieldsHints
 } from '@/features/analysisForm';
 import { ClinicalValues, LabValues, AnalysisFiles } from '@/services/inference/InferenceService';
 import { fetchDemoCases, loadDemoCaseFiles, DemoCase } from '@/features/demoCases';
@@ -35,11 +35,12 @@ interface FileSlotDef {
   modality: ModalityType;
 }
 
+// leukemia (smearField) and ecg have no loaded model in this deployment (confirmed via
+// /health's conditionsInScope, which never includes leukemia and excludes hypertension-
+// via-ecg) - their upload slots are removed entirely rather than shown disabled.
 const FILE_SLOTS: FileSlotDef[] = [
   { key: 'chestXray', label: 'Chest X-ray (TB)', help: 'A frontal chest X-ray image, as in standard TB screening datasets.', accept: 'image/*', modality: 'chestXray' },
   { key: 'smearCell', label: 'Blood-smear cell image (malaria)', help: 'Single stained cell crop, as in the NIH malaria dataset.', accept: 'image/*', modality: 'bloodSmearCell' },
-  { key: 'smearField', label: 'Blood-smear field image (leukemia)', help: 'A wider blood-smear field image, not a single-cell crop.', accept: 'image/*', modality: 'bloodSmearField' },
-  { key: 'ecg', label: 'ECG (one heartbeat)', help: 'A single heartbeat as exactly 187 numbers (.csv, .txt, or .npy).', accept: '.csv,.txt,.npy', modality: 'ecg' }
 ];
 
 export default function NewAnalysis() {
@@ -67,7 +68,7 @@ export default function NewAnalysis() {
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const { register, watch, reset, handleSubmit, formState: { errors } } = useForm<FormValues>({
+  const { register, watch, reset, handleSubmit, control, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     mode: 'onBlur'
   });
@@ -174,15 +175,6 @@ export default function NewAnalysis() {
     if (file.size > 15 * 1024 * 1024) {
       setFileErrors(prev => ({ ...prev, [key]: 'File exceeds 15 MB.' }));
       return;
-    }
-    if (key === 'ecg') {
-      const text = await file.text();
-      const values = parseEcgText(text);
-      const issue = validateEcgValues(values);
-      if (issue) {
-        setFileErrors(prev => ({ ...prev, [key]: issue }));
-        return;
-      }
     }
     setFiles(prev => ({ ...prev, [key]: file }));
     if (file.type.startsWith('image/')) {
@@ -407,18 +399,40 @@ export default function NewAnalysis() {
                     </select>
                   </Field>
                   <Field label="Known Hypertension">
-                    <select className="w-full border border-slate-200 rounded-md px-3 py-2 text-sm" {...register('hypertension', { setValueAs: v => v === '' ? undefined : v === 'true' })}>
-                      <option value="">—</option>
-                      <option value="true">Yes</option>
-                      <option value="false">No</option>
-                    </select>
+                    <Controller
+                      name="hypertension"
+                      control={control}
+                      render={({ field }) => (
+                        <select
+                          className="w-full border border-slate-200 rounded-md px-3 py-2 text-sm"
+                          value={field.value === undefined ? '' : String(field.value)}
+                          onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.value === 'true')}
+                          onBlur={field.onBlur}
+                        >
+                          <option value="">—</option>
+                          <option value="true">Yes</option>
+                          <option value="false">No</option>
+                        </select>
+                      )}
+                    />
                   </Field>
                   <Field label="Known Heart Disease">
-                    <select className="w-full border border-slate-200 rounded-md px-3 py-2 text-sm" {...register('heartDisease', { setValueAs: v => v === '' ? undefined : v === 'true' })}>
-                      <option value="">—</option>
-                      <option value="true">Yes</option>
-                      <option value="false">No</option>
-                    </select>
+                    <Controller
+                      name="heartDisease"
+                      control={control}
+                      render={({ field }) => (
+                        <select
+                          className="w-full border border-slate-200 rounded-md px-3 py-2 text-sm"
+                          value={field.value === undefined ? '' : String(field.value)}
+                          onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.value === 'true')}
+                          onBlur={field.onBlur}
+                        >
+                          <option value="">—</option>
+                          <option value="true">Yes</option>
+                          <option value="false">No</option>
+                        </select>
+                      )}
+                    />
                   </Field>
                 </div>
               </section>

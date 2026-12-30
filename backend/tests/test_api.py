@@ -21,7 +21,7 @@ def test_lab_only_assesses_diabetes_and_leaves_the_rest_not_assessed(client, pat
 
     fusion = body["fusion"]
     assert "diabetes" in fusion["assessedConditions"]
-    for condition in ("hypertension", "malaria", "leukemia", "tuberculosis"):
+    for condition in ("hypertension", "malaria", "tuberculosis"):
         assert condition in fusion["notAssessedConditions"]
         result = next(c for c in fusion["perCondition"] if c["condition"] == condition)
         assert result["riskLevel"] == "not_assessed"

@@ -15,11 +15,30 @@ interface ComparisonResult {
   model?: string; arch?: string; params_m?: number; train_seconds?: number;
   val_auc: number; test_auc: number; tuned: TunedMetrics;
 }
-interface ComparisonJson {
+/** The auto-generated shape (train_image.py / train_tabular.py): several candidates
+ * compared, one selected. */
+interface WrappedComparisonJson {
   selected: string;
   results: ComparisonResult[];
   fake?: boolean;
   target_sensitivity?: number;
+}
+/** The simpler shape a verified, externally-trained model carries (e.g.
+ * diabetes_combined, produced by backend/scripts/verify_diabetes_model.py) - a single
+ * model's own metrics, no candidate comparison. */
+interface FlatComparisonJson {
+  model_id?: string;
+  threshold: number;
+  test_auc: number;
+  test_metrics: { sens: number; spec: number; FN: number; FP: number; acc: number };
+  selected: string;
+  source?: string;
+  fake?: boolean;
+}
+type ComparisonJson = WrappedComparisonJson | FlatComparisonJson;
+
+function isFlatComparison(c: ComparisonJson): c is FlatComparisonJson {
+  return !('results' in c) || !Array.isArray((c as WrappedComparisonJson).results);
 }
 interface FusionJson {
   components: { model_id: string; weight: number }[];
@@ -48,15 +67,13 @@ function useJson<T>(url: string | null) {
 const GROUPS: { condition: Condition; title: string }[] = [
   { condition: 'tuberculosis', title: 'Tuberculosis (chest X-ray)' },
   { condition: 'malaria', title: 'Malaria (blood-smear cell)' },
-  { condition: 'leukemia', title: 'Leukemia (blood-smear field)' },
   { condition: 'diabetes', title: 'Diabetes (lab + clinical)' },
-  { condition: 'hypertension', title: 'Hypertension (clinical + ECG)' }
+  { condition: 'hypertension', title: 'Hypertension risk (clinical proxy: age, BMI, heart disease, sex, smoking)' }
 ];
 
 const LIMITATIONS = [
   'All models are trained on public datasets, not clinical trial data.',
-  'Patient-level split only for malaria; image-level splits otherwise (same patient\'s images could appear in both train and test for TB/leukemia).',
-  'The ECG model is a general cardiac-abnormality proxy, not a hypertension-specific test.',
+  'Patient-level split only for malaria; image-level split for TB (same patient\'s images could appear in both train and test).',
   'The hypertension model is a tabular risk proxy based on clinical fields, not a blood-pressure measurement.',
   'None of these models have been clinically validated.'
 ];
@@ -87,7 +104,39 @@ function ModelComparisonCard({ model }: { model: ModelMetadata }) {
 
       {isLoading && <div className="text-xs text-slate-400">Loading comparison data…</div>}
 
-      {comparison && (
+      {comparison && isFlatComparison(comparison) && (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 text-slate-500 border-y border-slate-200">
+                <tr>
+                  <th className="px-3 py-2 font-medium">Model</th>
+                  <th className="px-3 py-2 font-medium">Test AUC</th>
+                  <th className="px-3 py-2 font-medium">Sensitivity @thr</th>
+                  <th className="px-3 py-2 font-medium">Specificity @thr</th>
+                  <th className="px-3 py-2 font-medium">False Negatives</th>
+                  <th className="px-3 py-2 font-medium">Threshold</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="bg-teal-50 font-medium">
+                  <td className="px-3 py-2">{comparison.selected}</td>
+                  <td className="px-3 py-2 font-mono">{comparison.test_auc.toFixed(3)}</td>
+                  <td className="px-3 py-2 font-mono">{pct(comparison.test_metrics.sens)}</td>
+                  <td className="px-3 py-2 font-mono">{pct(comparison.test_metrics.spec)}</td>
+                  <td className="px-3 py-2 font-mono">{comparison.test_metrics.FN}</td>
+                  <td className="px-3 py-2 font-mono">{comparison.threshold.toFixed(3)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          {comparison.source && (
+            <p className="text-xs text-slate-500">Source: {comparison.source}</p>
+          )}
+        </>
+      )}
+
+      {comparison && !isFlatComparison(comparison) && (
         <>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">

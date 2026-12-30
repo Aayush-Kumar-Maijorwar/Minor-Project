@@ -144,7 +144,7 @@ export default function Patients() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex space-x-1">
-                          <Badge variant="outline" className="text-[10px]">{p.availableModalities.length}/6</Badge>
+                          <Badge variant="outline" className="text-[10px]">{p.availableModalities.length}/4</Badge>
                         </div>
                       </td>
                     </tr>

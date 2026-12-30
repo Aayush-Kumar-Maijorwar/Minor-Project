@@ -1,4 +1,4 @@
-from app.fusion import ModelRun, norm_score, simulate_fusion
+from app.fusion import ALL_CONDITIONS, ModelRun, norm_score, simulate_fusion
 
 BASIC_CONFIG = {
     "diabetes": {"components": [{"modality": "lab", "weight": 0.5}, {"modality": "clinical", "weight": 0.5}],
@@ -67,7 +67,7 @@ def test_c_nothing_assessed_is_incomplete_data():
     result = simulate_fusion([], BASIC_CONFIG, [])
     assert result["overallRisk"] == "incomplete_data"
     assert result["assessedConditions"] == []
-    assert len(result["notAssessedConditions"]) == 5
+    assert len(result["notAssessedConditions"]) == len(ALL_CONDITIONS)
 
 
 def test_d_review_required_needs_high_and_extreme_raw_probability():

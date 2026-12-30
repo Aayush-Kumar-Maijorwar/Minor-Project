@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Activity, LayoutDashboard, Users, FilePlus2, Share2, History, AlertCircle, Settings, Info, Box, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
+import { Activity, LayoutDashboard, Users, FilePlus2, History, AlertCircle, Settings, Info, Box, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { useBackendStatus, backendStatusLevel } from '@/features/useBackendStatus';
@@ -10,7 +10,6 @@ const navItems = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
   { name: 'Patients', path: '/patients', icon: Users },
   { name: 'New Analysis', path: '/analysis/new', icon: FilePlus2 },
-  { name: 'Fusion Analysis', path: '/fusion', icon: Share2 },
   { name: 'History', path: '/history', icon: History },
   { name: 'Risk Flags', path: '/flags', icon: AlertCircle },
   { name: 'Models', path: '/models', icon: Box },

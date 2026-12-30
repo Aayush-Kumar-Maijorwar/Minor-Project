@@ -30,7 +30,7 @@ describe('buildUncertainty', () => {
     const predictions: ModelPrediction[] = [
       pred({ condition: 'diabetes', modality: 'clinical', status: 'ok', confidence: 0.8 }),
       pred({ condition: 'diabetes', modality: 'lab', status: 'ok', confidence: 0.6 }),
-      pred({ condition: 'hypertension', modality: 'ecg', status: 'skipped_missing_input', confidence: 0 })
+      pred({ condition: 'hypertension', modality: 'clinical', status: 'skipped_missing_input', confidence: 0 })
     ];
 
     const fusion = simulateLateFusion(predictions, ['clinical', 'lab']);

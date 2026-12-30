@@ -10,8 +10,6 @@ from pathlib import Path
 
 import sklearn
 
-from .predictors.ecg import EcgPredictor
-from .predictors.ecg import TORCH_AVAILABLE as ECG_TORCH_OK
 from .predictors.image import ImagePredictor
 from .predictors.image import TORCH_AVAILABLE as IMAGE_TORCH_OK
 from .predictors.tabular import TabularPredictor
@@ -21,7 +19,6 @@ logger = logging.getLogger("medfusion.registry")
 IMAGE_SLOTS = {
     "tb": {"modality": "chestXray", "condition": "tuberculosis", "folder": "tb", "prefix": "tb"},
     "malaria": {"modality": "bloodSmearCell", "condition": "malaria", "folder": "malaria", "prefix": "malaria"},
-    "leukemia": {"modality": "bloodSmearField", "condition": "leukemia", "folder": "leukemia", "prefix": "leukemia"},
 }
 TABULAR_SLOTS = {
     "diabetes_lab": {"modality": "lab", "condition": "diabetes"},
@@ -41,7 +38,7 @@ class ModelSlot:
         self.slot_id = slot_id
         self.modality = modality
         self.condition = condition
-        self.kind = kind  # 'image' | 'tabular' | 'ecg'
+        self.kind = kind  # 'image' | 'tabular'
         self.state = "missing"  # 'loaded' | 'missing' | 'error'
         self.reason: str | None = None
         self.fake = False
@@ -57,7 +54,6 @@ class Registry:
         self.fusion_config = self._load_fusion_config(Path(config_dir))
         self.slots: dict[str, ModelSlot] = {}
         self._load_image_slots()
-        self._load_ecg_slot()
         self._load_tabular_slots()
         self._apply_quality_gate()
 
@@ -105,25 +101,6 @@ class Registry:
                 except Exception as e:  # why: a corrupt/incompatible checkpoint must not crash the app
                     slot.state, slot.reason = "error", str(e)
             self.slots[slot_id] = slot
-
-    def _load_ecg_slot(self):
-        slot = ModelSlot("ecg", "ecg", "hypertension", "ecg")
-        folder = self.artifacts_dir / "ecg"
-        ckpt_path = folder / "ecg_best.pt"
-        slot.meta = self._read_json(folder / "comparison.json") or {}
-        slot.fake = bool(slot.meta.get("fake"))
-        if not ECG_TORCH_OK:
-            slot.state, slot.reason = "missing", "torch not installed"
-        elif not ckpt_path.exists():
-            slot.state, slot.reason = "missing", "artifact file not found"
-        else:
-            try:
-                slot.predictor = EcgPredictor(ckpt_path)
-                slot.model_id = f"ecg-{slot.predictor.arch}"
-                slot.state = "loaded"
-            except Exception as e:
-                slot.state, slot.reason = "error", str(e)
-        self.slots["ecg"] = slot
 
     def _load_tabular_slots(self):
         folder = self.artifacts_dir / "tabular"
@@ -187,17 +164,6 @@ class Registry:
             "simulated": slot.fake,
         }
 
-    def run_ecg(self, values: list[float]) -> dict | None:
-        slot = self.slots.get("ecg")
-        if not slot or slot.state != "loaded":
-            return None
-        p = slot.predictor.predict(values)
-        return {
-            "modelId": slot.model_id, "condition": slot.condition, "modality": slot.modality,
-            "score": p, "confidence": self._confidence(p), "threshold": slot.predictor.threshold,
-            "simulated": slot.fake,
-        }
-
     # ---- introspection (/health, /models, narrative) --------------------
     def health_models(self) -> list[dict]:
         return [{
@@ -215,8 +181,8 @@ class Registry:
     def conditions_in_scope(self) -> list[str]:
         """Conditions with at least one LOADED (quality-gate-passing) model, in the
         canonical app.fusion.ALL_CONDITIONS order. A condition with no loaded model
-        (e.g. leukemia today) drops out entirely - and rejoins automatically, with no
-        code change, the moment a real artifact for it is loaded at startup."""
+        drops out entirely - and rejoins automatically, with no code change, the
+        moment a real artifact for it is loaded at startup."""
         from .fusion import ALL_CONDITIONS
         loaded = {slot.condition for slot in self.slots.values() if slot.state == "loaded"}
         return [c for c in ALL_CONDITIONS if c in loaded]
@@ -231,8 +197,6 @@ class Registry:
     def _slot_folder(self, slot: ModelSlot) -> Path:
         if slot.kind == "tabular":
             return self.artifacts_dir / "tabular"
-        if slot.slot_id == "ecg":
-            return self.artifacts_dir / "ecg"
         return self.artifacts_dir / IMAGE_SLOTS[slot.slot_id]["folder"]
 
     def _tuned_metrics(self, slot: ModelSlot) -> dict | None:

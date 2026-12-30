@@ -9,8 +9,8 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
-Condition = Literal["diabetes", "hypertension", "malaria", "leukemia", "tuberculosis"]
-ModalityType = Literal["bloodSmearCell", "bloodSmearField", "chestXray", "ecg", "clinical", "lab", "clinicalLab"]
+Condition = Literal["diabetes", "hypertension", "malaria", "tuberculosis"]
+ModalityType = Literal["bloodSmearCell", "chestXray", "clinical", "lab", "clinicalLab"]
 ModalityStatus = Literal["available", "missing", "not_required", "pending"]
 RiskLevel = Literal["low", "moderate", "high", "not_assessed"]
 OverallRisk = Literal["low", "moderate", "high", "incomplete_data", "review_required"]
@@ -84,7 +84,7 @@ class ExplainabilityFeature(Camel):
 
 class ExplainabilityResult(Camel):
     model_id: str
-    kind: Literal["feature_importance", "heatmap", "ecg_segments"]
+    kind: Literal["feature_importance", "heatmap"]
     features: Optional[list[ExplainabilityFeature]] = None
     simulated: bool = False
 
@@ -149,9 +149,10 @@ class SubmittedValues(Camel):
 
 
 class IgnoredInput(Camel):
-    """A file the caller submitted for a modality whose model isn't loaded (e.g. a
-    leukemia blood-smear field image, or an ECG, today) - never run, never counted as
-    a usable input, but still reported so the caller knows why it did nothing."""
+    """A file the caller submitted for a modality whose model isn't loaded - never
+    run, never counted as a usable input, but still reported so the caller knows why
+    it did nothing. No modality is in this state today; kept for when a new modality
+    is added but not yet trained."""
     modality: ModalityType
     filename: Optional[str] = None
     reason: str

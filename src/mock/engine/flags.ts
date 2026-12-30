@@ -3,9 +3,8 @@ import { Condition, FusionResult, RiskFlag } from '@/types';
 const UPLOAD_HINTS: Record<Condition, string> = {
   tuberculosis: 'a chest X-ray',
   malaria: 'a blood smear',
-  leukemia: 'a blood smear',
   diabetes: 'clinical or lab data',
-  hypertension: 'clinical data or an ECG'
+  hypertension: 'clinical data'
 };
 
 function generateFlagId(): string {

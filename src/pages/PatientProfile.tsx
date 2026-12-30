@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ArrowRight } from 'lucide-react';
 import { ModalityType } from '@/types';
 
-const ALL_MODALITIES: ModalityType[] = ['clinical', 'lab', 'ecg', 'bloodSmearCell', 'bloodSmearField', 'chestXray'];
+const ALL_MODALITIES: ModalityType[] = ['clinical', 'lab', 'bloodSmearCell', 'chestXray'];
 
 export default function PatientProfile() {
   const { id } = useParams();
@@ -65,13 +65,15 @@ export default function PatientProfile() {
                 <CardTitle>Current Risk Assessment</CardTitle>
                 <CardDescription>
                   Based on latest late-fusion analysis
-                  {latestAnalysis && ` — ${latestAnalysis.fusion.assessedConditions.length} of 5 conditions assessed`}
+                  {latestAnalysis && ` — ${latestAnalysis.fusion.assessedConditions.length} of ${(latestAnalysis.conditionsInScope ?? latestAnalysis.fusion.perCondition.map(c => c.condition)).length} conditions assessed`}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {latestAnalysis ? (
                   <div className="space-y-4">
-                    {latestAnalysis.fusion.perCondition.map(c => (
+                    {latestAnalysis.fusion.perCondition
+                      .filter(c => !latestAnalysis.conditionsInScope || latestAnalysis.conditionsInScope.includes(c.condition))
+                      .map(c => (
                       <div key={c.condition} className="flex items-center justify-between p-3 border rounded-md">
                         <span className="capitalize font-medium">{c.condition}</span>
                         {c.riskLevel === 'not_assessed' ? (
@@ -159,7 +161,7 @@ export default function PatientProfile() {
                             {a.fusion.overallRisk.replace('_', ' ').toUpperCase()}
                           </Badge>
                         </td>
-                        <td className="px-6 py-4">{a.fusion.assessedConditions.length} of 5</td>
+                        <td className="px-6 py-4">{a.fusion.assessedConditions.length} of {(a.conditionsInScope ?? a.fusion.perCondition.map(c => c.condition)).length}</td>
                       </tr>
                     ))}
                   </tbody>

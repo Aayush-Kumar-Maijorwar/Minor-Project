@@ -6,8 +6,8 @@ import { simulateLateFusion, DEMO_WEIGHTS } from '../lateFusionSim';
 import { buildFlags } from '../flags';
 import { scenarios } from '../../data/scenarios';
 
-const ALL_TYPES: ModalityType[] = ['bloodSmearCell', 'bloodSmearField', 'chestXray', 'ecg', 'clinical', 'lab'];
-const ALL_CONDITIONS: Condition[] = ['diabetes', 'hypertension', 'malaria', 'leukemia', 'tuberculosis'];
+const ALL_TYPES: ModalityType[] = ['bloodSmearCell', 'chestXray', 'clinical', 'lab'];
+const ALL_CONDITIONS: Condition[] = ['diabetes', 'hypertension', 'malaria', 'tuberculosis'];
 
 function buildInputs(available: ModalityType[]): ModalityInput[] {
   return ALL_TYPES.map(type => ({
@@ -25,7 +25,7 @@ function runScenario(patientId: string, scenarioId: string, available: ModalityT
 }
 
 describe('simulateLateFusion - false negative fixes', () => {
-  it('A: clinical+lab only (healthy) never shows TB as low; TB/malaria/leukemia not_assessed, diabetes/hypertension assessed', () => {
+  it('A: clinical+lab only (healthy) never shows TB as low; TB/malaria not_assessed, diabetes/hypertension assessed', () => {
     const { fusion } = runScenario('p-a', 'healthy', ['clinical', 'lab']);
 
     const byCondition = (c: Condition) => fusion.perCondition.find(r => r.condition === c)!;
@@ -33,12 +33,11 @@ describe('simulateLateFusion - false negative fixes', () => {
     expect(byCondition('tuberculosis').riskLevel).toBe('not_assessed');
     expect(byCondition('tuberculosis').riskLevel).not.toBe('low');
     expect(byCondition('malaria').riskLevel).toBe('not_assessed');
-    expect(byCondition('leukemia').riskLevel).toBe('not_assessed');
 
     expect(byCondition('diabetes').riskLevel).not.toBe('not_assessed');
     expect(byCondition('hypertension').riskLevel).not.toBe('not_assessed');
 
-    expect(fusion.notAssessedConditions.sort()).toEqual(['leukemia', 'malaria', 'tuberculosis'].sort());
+    expect(fusion.notAssessedConditions.sort()).toEqual(['malaria', 'tuberculosis'].sort());
     expect(fusion.assessedConditions.sort()).toEqual(['diabetes', 'hypertension'].sort());
   });
 
@@ -66,7 +65,7 @@ describe('simulateLateFusion - false negative fixes', () => {
     expect(incompleteFlags.length).toBe(1);
   });
 
-  it('D: no modalities available - overallRisk incomplete_data, all five not_assessed', () => {
+  it('D: no modalities available - overallRisk incomplete_data, all conditions not_assessed', () => {
     const { fusion } = runScenario('p-d', 'healthy', []);
 
     expect(fusion.overallRisk).toBe('incomplete_data');
@@ -74,10 +73,10 @@ describe('simulateLateFusion - false negative fixes', () => {
     expect(fusion.notAssessedConditions.sort()).toEqual([...ALL_CONDITIONS].sort());
   });
 
-  it('E: all five modalities (healthy) - five assessed, overall low, no incomplete_data flag', () => {
+  it('E: all modalities (healthy) - every condition assessed, overall low, no incomplete_data flag', () => {
     const { fusion } = runScenario('p-e', 'healthy', ALL_TYPES);
 
-    expect(fusion.assessedConditions.length).toBe(5);
+    expect(fusion.assessedConditions.length).toBe(ALL_CONDITIONS.length);
     expect(fusion.notAssessedConditions.length).toBe(0);
     expect(fusion.overallRisk).toBe('low');
 
@@ -91,7 +90,7 @@ describe('simulateLateFusion - false negative fixes', () => {
       ['healthy', ['lab']],
       ['tb_risk', ['chestXray']],
       ['healthy', ALL_TYPES],
-      ['hypertension_risk', ['clinical', 'ecg']]
+      ['hypertension_risk', ['clinical']]
     ];
 
     for (const [scenarioId, available] of combos) {

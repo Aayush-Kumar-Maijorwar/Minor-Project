@@ -21,7 +21,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 from app.fusion import ModelRun, simulate_fusion  # noqa: E402
 from app.registry import Registry  # noqa: E402
 
-IMAGE_SAMPLE_PREFIXES = {"tb": "tb_pos", "malaria": "malaria_pos", "leukemia": "leukemia_pos"}
+IMAGE_SAMPLE_PREFIXES = {"tb": "tb_pos", "malaria": "malaria_pos"}
 
 # The 3 fixed scenarios for the diabetes "best_available" strategy (config/fusion.json):
 # complete lab+clinical data runs the combined model alone; lab-only/clinical-only fall
@@ -81,14 +81,6 @@ def predict_tabular(registry: Registry, slot_id: str) -> None:
           f"threshold={threshold:.4f} decision={decision(pred['score'], threshold)}")
 
 
-def predict_ecg(registry: Registry) -> None:
-    values = [0.0] * 187
-    pred = registry.run_ecg(values)
-    threshold = registry.slots["ecg"].predictor.threshold
-    print(f"  [ecg] input=flat 187-sample beat probability={pred['score']:.4f} "
-          f"threshold={threshold:.4f} decision={decision(pred['score'], threshold)}")
-
-
 def predict_diabetes_scenarios(registry: Registry) -> None:
     """Runs the diabetes 'best_available' strategy end-to-end for the 3 fixed scenarios
     (complete lab+clinical, lab only, clinical only), same as the registry/fusion.py
@@ -135,8 +127,6 @@ def main():
             predict_image(registry, slot_id)
         elif slot.kind == "tabular":
             predict_tabular(registry, slot_id)
-        elif slot.kind == "ecg":
-            predict_ecg(registry)
 
     predict_diabetes_scenarios(registry)
 

@@ -6,9 +6,10 @@ per-condition lines. Fails loudly (non-zero exit) on any safety-rule violation:
 
   (a) a not-assessed condition is shown as low/negative
   (b) a forbidden word (diagnosed/confirmed/cleared) appears anywhere in the narrative
-  (c) the "N of 5 not assessed" count in fusion.note is wrong
+  (c) the "N of M conditions" count in fusion.note is wrong, M = len(conditionsInScope)
   (d) TB or malaria is assessed without its image having been submitted
-  (e) leukemia is ever assessed (no leukemia model loaded in this environment)
+  (e) a condition outside conditionsInScope is ever assessed (e.g. leukemia - no model
+      loaded in this environment)
   (f) the diabetes narrative line does not say which model was used
   (g) with complete diabetes inputs, anything other than the combined model
       contributes to the diabetes fused score
@@ -24,7 +25,6 @@ from pathlib import Path
 import httpx
 
 FORBIDDEN_WORDS = ["diagnosed", "diagnosis confirmed", "confirmed", "cleared"]
-ALL_CONDITIONS = ["diabetes", "hypertension", "malaria", "leukemia", "tuberculosis"]
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -61,8 +61,6 @@ def build_clinical_lab_form(case: dict) -> dict:
 FILE_KEY_TO_FORM_FIELD = {
     "chestXray": "chest_xray",
     "smearCell": "smear_cell",
-    "smearField": "smear_field",
-    "ecg": "ecg",
 }
 
 
@@ -108,12 +106,16 @@ def check_case(case: dict, analysis: dict) -> list[str]:
         if word in lowered:
             violations.append(f"(b) {case['id']}: forbidden word '{word}' found in narrative")
 
-    # (c) "N of 5 not assessed" count correctness
+    # (c) "N of M conditions" count correctness, M = len(conditionsInScope) - not a
+    # hardcoded 5, since out-of-scope conditions (e.g. leukemia today) are omitted
+    # entirely, not counted as "not assessed".
+    conditions_in_scope = analysis.get("conditionsInScope") or []
+    n_in_scope = len(conditions_in_scope)
     n_assessed = len(fusion["assessedConditions"])
     n_not = len(fusion["notAssessedConditions"])
-    if n_assessed + n_not != len(ALL_CONDITIONS):
-        violations.append(f"(c) {case['id']}: assessed({n_assessed}) + notAssessed({n_not}) != 5")
-    if f"{n_assessed} of {len(ALL_CONDITIONS)}" not in fusion["note"]:
+    if n_assessed + n_not != n_in_scope:
+        violations.append(f"(c) {case['id']}: assessed({n_assessed}) + notAssessed({n_not}) != conditionsInScope({n_in_scope})")
+    if f"{n_assessed} of {n_in_scope}" not in fusion["note"]:
         violations.append(f"(c) {case['id']}: fusion.note does not match assessed count: {fusion['note']!r}")
 
     # (d) TB/malaria must never be assessed without their image
@@ -124,9 +126,10 @@ def check_case(case: dict, analysis: dict) -> list[str]:
     if "malaria" in fusion["assessedConditions"] and not has_cell:
         violations.append(f"(d) {case['id']}: malaria assessed without a blood smear submitted")
 
-    # (e) leukemia must never be assessed (no model loaded)
-    if "leukemia" in fusion["assessedConditions"]:
-        violations.append(f"(e) {case['id']}: leukemia was assessed, but no leukemia model is loaded")
+    # (e) a condition outside conditionsInScope must never be assessed (no model loaded)
+    for result in fusion["perCondition"]:
+        if result["condition"] not in conditions_in_scope and result["condition"] in fusion["assessedConditions"]:
+            violations.append(f"(e) {case['id']}: {result['condition']} was assessed, but it's outside conditionsInScope")
 
     # (f) diabetes narrative line must say which model was used
     diabetes_line = next((c["line"] for c in narrative["conditions"] if c["condition"] == "diabetes"), None)

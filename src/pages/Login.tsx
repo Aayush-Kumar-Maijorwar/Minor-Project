@@ -23,32 +23,13 @@ export default function Login() {
             </CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4 mt-4">
-          <div className="space-y-2 text-sm">
-            <label className="font-medium text-slate-700">Email / Username</label>
-            <input 
-              type="text" 
-              defaultValue="demo@medfusion.local" 
-              className="w-full px-3 py-2 border border-slate-300 rounded-md bg-slate-50 text-slate-500"
-              readOnly
-            />
-          </div>
-          <div className="space-y-2 text-sm">
-            <label className="font-medium text-slate-700">Password</label>
-            <input 
-              type="password" 
-              defaultValue="password" 
-              className="w-full px-3 py-2 border border-slate-300 rounded-md bg-slate-50 text-slate-500"
-              readOnly
-            />
-          </div>
-        </CardContent>
+        <CardContent className="mt-4" />
         <CardFooter className="flex-col space-y-4 pb-8">
           <Button className="w-full" size="lg" onClick={() => navigate('/')}>
-            Enter Demo Mode as Dr. Demo
+            Enter dashboard
           </Button>
           <div className="text-center text-xs text-slate-500 max-w-[280px] mx-auto">
-            MedFusion is a research prototype intended for demonstration and academic research. Outputs are simulated in Demo Mode.
+            Research prototype for demonstration and academic research; not for clinical use.
             <div className="mt-2 font-medium text-slate-400">BIT Durg · Minor Project</div>
           </div>
         </CardFooter>

@@ -12,7 +12,7 @@ RESULT_BY_LEVEL = {"high": "flagged", "moderate": "borderline", "low": "no_indic
 
 CONDITION_LABELS = {
     "tuberculosis": "TB", "malaria": "malaria", "diabetes": "diabetes",
-    "hypertension": "hypertension", "leukemia": "leukemia",
+    "hypertension": "hypertension",
 }
 
 STRATEGY_BASIS = {
@@ -24,7 +24,6 @@ STRATEGY_BASIS = {
 
 MODALITY_BASIS = {
     "chestXray": "chest X-ray model", "bloodSmearCell": "blood-smear cell model",
-    "bloodSmearField": "blood-smear field model", "ecg": "ECG model",
     "clinical": "clinical model", "lab": "lab model", "clinicalLab": "combined lab + clinical model",
 }
 

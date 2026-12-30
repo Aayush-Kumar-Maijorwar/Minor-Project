@@ -22,26 +22,6 @@ export const labFormSchema = z.object({
 export type ClinicalFormValues = z.infer<typeof clinicalFormSchema>;
 export type LabFormValues = z.infer<typeof labFormSchema>;
 
-export const ECG_REQUIRED_LENGTH = 187;
-
-/** Parses a .csv/.txt heartbeat (any common delimiter) into numbers. */
-export function parseEcgText(text: string): number[] {
-  return text
-    .split(/[,\s;]+/)
-    .map(s => s.trim())
-    .filter(s => s.length > 0)
-    .map(Number);
-}
-
-export function validateEcgValues(values: number[]): string | null {
-  if (values.length === 0) return 'Could not read any numbers from this file.';
-  if (values.some(v => Number.isNaN(v))) return 'This file contains non-numeric values.';
-  if (values.length !== ECG_REQUIRED_LENGTH) {
-    return `ECG must be a single ${ECG_REQUIRED_LENGTH}-sample heartbeat (found ${values.length} values).`;
-  }
-  return null;
-}
-
 function hasDefinedValue(obj: Record<string, unknown> | undefined): boolean {
   if (!obj) return false;
   return Object.values(obj).some(v => v !== undefined && v !== null && v !== '');
@@ -117,7 +97,5 @@ export function conditionsAssessableBy(form: AnalysisFormState): string[] {
   if (lab?.hba1c !== undefined && lab?.bloodGlucose !== undefined) conditions.add('Diabetes');
   if (form.files?.chestXray) conditions.add('Tuberculosis');
   if (form.files?.smearCell) conditions.add('Malaria');
-  if (form.files?.smearField) conditions.add('Leukemia');
-  if (form.files?.ecg) conditions.add('Hypertension');
   return Array.from(conditions);
 }

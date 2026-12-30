@@ -13,16 +13,13 @@ FORBIDDEN_WORDS = ["diagnose", "diagnosed", "confirm", "confirmed", "clear", "cl
 UPLOAD_HINTS = {
     "tuberculosis": "chest X-ray",
     "malaria": "blood smear",
-    "leukemia": "blood smear",
     "diabetes": "clinical or lab data",
-    "hypertension": "clinical data or ECG",
+    "hypertension": "clinical data",
 }
 
 INPUT_LABELS = {
     "chestXray": "chest X-ray",
     "bloodSmearCell": "blood smear",
-    "bloodSmearField": "blood smear",
-    "ecg": "ECG",
     "clinical": "clinical data",
     "lab": "lab result",
     "clinicalLab": "combined lab + clinical data",
@@ -31,8 +28,6 @@ INPUT_LABELS = {
 MODEL_LABELS = {
     "chestXray": "chest X-ray",
     "bloodSmearCell": "blood smear",
-    "bloodSmearField": "blood smear",
-    "ecg": "ECG",
     "clinical": "clinical",
     "lab": "lab",
     "clinicalLab": "combined",
@@ -127,11 +122,6 @@ def _single_model_line(condition: str, result: dict, model_meta: dict, drivers_b
         )
 
     line += _driver_text(result["contributions"], drivers_by_model)
-    if condition == "hypertension" and contrib["modality"] == "ecg":
-        line += (
-            " ECG cardiac-abnormality screen (supporting evidence only, not a "
-            "hypertension-specific test)."
-        )
     return line
 
 
@@ -157,11 +147,6 @@ def _multi_model_line(condition: str, result: dict, model_meta: dict, drivers_by
     line += _driver_text(result["contributions"], drivers_by_model)
     if result["riskLevel"] == "low":
         line += f" This does not rule out {condition}."
-    if condition == "hypertension" and any(c["modality"] == "ecg" for c in result["contributions"]):
-        line += (
-            " ECG cardiac-abnormality screen (supporting evidence only, not a "
-            "hypertension-specific test)."
-        )
     return line
 
 

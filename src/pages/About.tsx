@@ -17,24 +17,18 @@ export default function About() {
           <p>Diagnosis is fragmented, and so are the AI tools built for it. Current AI offers isolated tools, lacks multi-modal integration, and is not confidence-driven.</p>
           <h3 className="font-semibold text-slate-900">The Goal</h3>
           <p>Reliable and explainable diagnosis that supports clinical decision making, builds trust, and reduces diagnostic errors.</p>
-          <h3 className="font-semibold text-slate-900">Architecture (Two Components)</h3>
+          <h3 className="font-semibold text-slate-900">What's Actually Built</h3>
           <ul className="list-disc pl-6 space-y-2">
-            <li><strong>Core AI Engine:</strong> Late-fusion architecture over blood smear, chest X-ray, ECG, and lab data; screening for TB, malaria, leukemia, diabetes, and hypertension; explainability and uncertainty layers.</li>
-            <li><strong>Doctor Dashboard:</strong> Patient roster, risk flags, AI report review, and treatment tracking.</li>
+            <li><strong>Tuberculosis:</strong> EfficientNet-B0 on chest X-ray images.</li>
+            <li><strong>Malaria:</strong> ResNet18 on blood-smear cell images.</li>
+            <li><strong>Diabetes:</strong> XGBoost on lab (HbA1c, blood glucose) and clinical data, combined via late fusion.</li>
+            <li><strong>Hypertension:</strong> a clinical risk proxy (age, BMI, heart disease, sex, smoking) - not a blood-pressure measurement.</li>
+            <li><strong>Late fusion:</strong> each modality's model stays independent; a missing input never becomes a negative result.</li>
+            <li><strong>Plain-English narrative:</strong> a deterministic, template-based summary of every result - never a diagnosis, confirmation, or clearance.</li>
           </ul>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader><CardTitle>Literature & Datasets</CardTitle></CardHeader>
-        <CardContent className="space-y-4 text-slate-600">
-          <ul className="list-disc pl-6 space-y-2">
-            <li><strong>Primary Reference:</strong> Review of deep learning-based information fusion for multimodal medical image classification (Computers in Biology and Medicine / arXiv, 2024).</li>
-            <li><strong>Diabetes:</strong> iammustafatz diabetes prediction (Kaggle). Lit: Explainable ML for diabetes prediction with SHAP and LIME (Engineering Reports, 2025).</li>
-            <li><strong>Hypertension:</strong> ankushpanday1 hypertension risk (Kaggle). Lit: DL digital biomarker for hypertension from ECG (npj Digital Medicine, 2025).</li>
-            <li><strong>Malaria:</strong> NIH malaria cell images. Lit: DL malaria detection using red blood cell smears (Scientific Reports, 2024).</li>
-            <li><strong>Leukemia:</strong> BO-ALLCNN. Lit: BO-ALLCNN Bayesian-optimized CNN for leukemia detection (PMC, 2022).</li>
-            <li><strong>Tuberculosis:</strong> Qatar University TB chest X-ray. Lit: CoAtNet-based hybrid DL for TB detection in chest X-rays (PMC, 2025).</li>
-          </ul>
+          <p className="text-sm text-slate-500 pt-2">
+            All models are trained on public datasets and have not been clinically validated.
+          </p>
         </CardContent>
       </Card>
     </div>

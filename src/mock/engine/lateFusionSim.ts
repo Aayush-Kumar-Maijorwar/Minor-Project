@@ -5,19 +5,18 @@ import { Condition, FusionResult, FusionConditionResult, FusionContribution, Mod
 // strategy (that's real-data-only, see backend/app/fusion.py) - clinicalLab stays 0
 // everywhere so the synthetic engine keeps fusing lab+clinical exactly as before.
 export const DEMO_WEIGHTS: Record<Condition, Record<ModalityType, number>> = {
-  diabetes: { clinical: 0.5, lab: 0.5, ecg: 0, bloodSmearCell: 0, bloodSmearField: 0, chestXray: 0, clinicalLab: 0 },
-  hypertension: { clinical: 0.5, lab: 0, ecg: 0.5, bloodSmearCell: 0, bloodSmearField: 0, chestXray: 0, clinicalLab: 0 },
-  malaria: { clinical: 0, lab: 0, ecg: 0, bloodSmearCell: 1.0, bloodSmearField: 0, chestXray: 0, clinicalLab: 0 },
-  leukemia: { clinical: 0, lab: 0, ecg: 0, bloodSmearCell: 0, bloodSmearField: 1.0, chestXray: 0, clinicalLab: 0 },
-  tuberculosis: { clinical: 0, lab: 0, ecg: 0, bloodSmearCell: 0, bloodSmearField: 0, chestXray: 1.0, clinicalLab: 0 }
+  diabetes: { clinical: 0.5, lab: 0.5, bloodSmearCell: 0, chestXray: 0, clinicalLab: 0 },
+  hypertension: { clinical: 1.0, lab: 0, bloodSmearCell: 0, chestXray: 0, clinicalLab: 0 },
+  malaria: { clinical: 0, lab: 0, bloodSmearCell: 1.0, chestXray: 0, clinicalLab: 0 },
+  tuberculosis: { clinical: 0, lab: 0, bloodSmearCell: 0, chestXray: 1.0, clinicalLab: 0 }
 };
 
 export function simulateLateFusion(
-  predictions: ModelPrediction[], 
+  predictions: ModelPrediction[],
   availableModalities: ModalityType[]
 ): FusionResult {
   const perCondition: FusionConditionResult[] = [];
-  const allConditions: Condition[] = ['diabetes', 'hypertension', 'malaria', 'leukemia', 'tuberculosis'];
+  const allConditions: Condition[] = ['diabetes', 'hypertension', 'malaria', 'tuberculosis'];
 
   let highestRiskScore = 0;
   let dominantCondition: Condition | undefined = undefined;
@@ -98,7 +97,7 @@ export function simulateLateFusion(
     overallRisk = 'low';
   }
 
-  const allTypes: ModalityType[] = ['bloodSmearCell', 'bloodSmearField', 'chestXray', 'ecg', 'clinical', 'lab'];
+  const allTypes: ModalityType[] = ['bloodSmearCell', 'chestXray', 'clinical', 'lab'];
   const excluded = allTypes.filter(t => !availableModalities.includes(t));
 
   return {

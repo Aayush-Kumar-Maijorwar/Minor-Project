@@ -7,14 +7,14 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from scripts.make_fake_artifacts import make_image_and_ecg, make_tabular  # noqa: E402
+from scripts.make_fake_artifacts import make_image, make_tabular  # noqa: E402
 
 
 @pytest.fixture(scope="session")
 def fake_artifacts_dir(tmp_path_factory) -> Path:
     out = tmp_path_factory.mktemp("fake_artifacts")
     make_tabular(out / "tabular")
-    make_image_and_ecg(out)
+    make_image(out)
     return out
 
 

@@ -16,9 +16,7 @@ const generateId = () => Math.random().toString(36).substr(2, 9);
 const MOCK_MODELS: ModelMetadata[] = [
   { id: 'model-clin-v1', name: 'Clinical Data Model', condition: 'all', inputModality: 'clinical', status: 'trained_baseline', version: 'v1.0.0', lastUpdated: '2026-09-15', explainabilitySupport: true, integrationStatus: 'mock' },
   { id: 'model-lab-v1', name: 'Laboratory Data Model', condition: 'diabetes', inputModality: 'lab', status: 'trained_baseline', version: 'v1.0.0', lastUpdated: '2026-09-15', explainabilitySupport: true, integrationStatus: 'mock' },
-  { id: 'model-ecg-v1', name: 'ECG Biomarker Model', condition: 'hypertension', inputModality: 'ecg', status: 'tuning', version: 'v0.9.0-beta', lastUpdated: '2026-10-01', explainabilitySupport: true, integrationStatus: 'mock' },
   { id: 'model-smear-cell-v1', name: 'Blood Smear Cell Analysis', condition: 'malaria', inputModality: 'bloodSmearCell', status: 'planned', version: 'v0.1.0-alpha', lastUpdated: '2026-10-05', explainabilitySupport: true, integrationStatus: 'mock' },
-  { id: 'model-smear-field-v1', name: 'Blood Smear Field Analysis', condition: 'leukemia', inputModality: 'bloodSmearField', status: 'planned', version: 'v0.1.0-alpha', lastUpdated: '2026-10-05', explainabilitySupport: true, integrationStatus: 'mock' },
   { id: 'model-cxr-v2', name: 'CXR Pathology Model', condition: 'tuberculosis', inputModality: 'chestXray', status: 'planned', version: 'v0.1.0-alpha', lastUpdated: '2026-10-05', explainabilitySupport: true, integrationStatus: 'mock' }
 ];
 
@@ -95,10 +93,8 @@ export class MockInferenceService implements InferenceService {
     const inputs: ModalityInput[] = [
       { type: 'clinical', status: input.clinical ? 'available' : 'missing', source: 'synthetic' },
       { type: 'lab', status: input.lab ? 'available' : 'missing', source: 'synthetic' },
-      { type: 'ecg', status: input.files?.ecg ? 'available' : 'missing', source: 'synthetic' },
       { type: 'chestXray', status: input.files?.chestXray ? 'available' : 'missing', source: 'synthetic' },
-      { type: 'bloodSmearCell', status: input.files?.smearCell ? 'available' : 'missing', source: 'synthetic' },
-      { type: 'bloodSmearField', status: input.files?.smearField ? 'available' : 'missing', source: 'synthetic' }
+      { type: 'bloodSmearCell', status: input.files?.smearCell ? 'available' : 'missing', source: 'synthetic' }
     ];
 
     opts?.onProgress?.('preprocessing', 'Validating inputs');
@@ -120,9 +116,8 @@ export class MockInferenceService implements InferenceService {
     const uncertainty: UncertaintyResult = buildUncertainty(predictions, fusion);
 
     const explainability: ExplainabilityResult[] = predictions.filter(p => p.status === 'ok').map(p => {
-      let kind: 'feature_importance' | 'heatmap' | 'ecg_segments' = 'feature_importance';
-      if (p.modality === 'bloodSmearCell' || p.modality === 'bloodSmearField' || p.modality === 'chestXray') kind = 'heatmap';
-      if (p.modality === 'ecg') kind = 'ecg_segments';
+      let kind: 'feature_importance' | 'heatmap' = 'feature_importance';
+      if (p.modality === 'bloodSmearCell' || p.modality === 'chestXray') kind = 'heatmap';
 
       return {
         modelId: p.modelId,
@@ -189,13 +184,14 @@ export class MockInferenceService implements InferenceService {
     const models: HealthModelStatus[] = [
       { id: 'model-cxr-v2', modality: 'chestXray', condition: 'tuberculosis', state: 'loaded', simulatedOrFake: true },
       { id: 'model-smear-cell-v1', modality: 'bloodSmearCell', condition: 'malaria', state: 'loaded', simulatedOrFake: true },
-      { id: 'model-smear-field-v1', modality: 'bloodSmearField', condition: 'leukemia', state: 'loaded', simulatedOrFake: true },
-      { id: 'model-ecg-v1', modality: 'ecg', condition: 'hypertension', state: 'loaded', simulatedOrFake: true },
       { id: 'model-lab-v1', modality: 'lab', condition: 'diabetes', state: 'loaded', simulatedOrFake: true },
       { id: 'model-clin-diabetes-v1', modality: 'clinical', condition: 'diabetes', state: 'loaded', simulatedOrFake: true },
       { id: 'model-clin-hypertension-v1', modality: 'clinical', condition: 'hypertension', state: 'loaded', simulatedOrFake: true }
     ];
-    return { status: 'ok', models, versions: {}, llmEnabled: false };
+    return {
+      status: 'ok', models, versions: {}, llmEnabled: false,
+      conditionsInScope: ['diabetes', 'hypertension', 'malaria', 'tuberculosis'],
+    };
   }
 
   async getExplainability(analysisId: string): Promise<ExplainabilityResult[]> {

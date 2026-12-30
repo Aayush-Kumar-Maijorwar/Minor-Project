@@ -1,6 +1,6 @@
-export type ModalityType = 'bloodSmearCell' | 'bloodSmearField' | 'chestXray' | 'ecg' | 'clinical' | 'lab' | 'clinicalLab';
+export type ModalityType = 'bloodSmearCell' | 'chestXray' | 'clinical' | 'lab' | 'clinicalLab';
 export type ModalityStatus = 'available' | 'missing' | 'not_required' | 'pending';
-export type Condition = 'diabetes' | 'hypertension' | 'malaria' | 'leukemia' | 'tuberculosis';
+export type Condition = 'diabetes' | 'hypertension' | 'malaria' | 'tuberculosis';
 
 export interface Patient {
   id: string;
@@ -119,7 +119,7 @@ export interface ExplainabilitySegment {
 
 export interface ExplainabilityResult {
   modelId: string;
-  kind: 'feature_importance' | 'heatmap' | 'ecg_segments';
+  kind: 'feature_importance' | 'heatmap';
   features?: ExplainabilityFeature[];
   heatmap?: { grid: number[][]; regions: ExplainabilityRegion[] };
   segments?: ExplainabilitySegment[];
@@ -165,6 +165,22 @@ export interface Narrative {
   llmText?: string;
 }
 
+/** Deterministic, LLM-free one-sentence summary + simple per-condition JSON
+ * (backend/app/final_summary.py). The frontend renders this verbatim and computes
+ * nothing - real mode always populates it; mock mode may omit it. */
+export interface FinalConditionSummary {
+  result: 'flagged' | 'borderline' | 'no_indication' | 'not_assessed';
+  score?: number;
+  threshold?: number;
+  basis?: string;
+  reason?: string;
+}
+
+export interface FinalSummary {
+  summary: string;
+  conditions: Record<string, FinalConditionSummary>;
+}
+
 export interface Analysis {
   id: string;
   patientId: string;
@@ -178,6 +194,8 @@ export interface Analysis {
   versions: { models: Record<string, string>; fusion: string };
   narrative?: Narrative;
   submittedValues: { clinical: Record<string, unknown> | null; lab: Record<string, unknown> | null };
+  conditionsInScope?: Condition[];
+  finalSummary?: FinalSummary;
   doctorReview?: { status: 'pending' | 'reviewed'; note?: string; reviewedAt?: string };
 }
 

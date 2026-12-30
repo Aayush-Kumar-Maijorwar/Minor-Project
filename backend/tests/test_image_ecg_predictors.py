@@ -21,8 +21,19 @@ def test_image_predictor_loads_fake_checkpoint_and_predicts(fake_artifacts_dir):
     assert 0.0 <= p <= 1.0
 
 
-def test_ecg_predictor_loads_fake_checkpoint_and_predicts(fake_artifacts_dir):
-    ckpt_path = fake_artifacts_dir / "ecg" / "ecg_best.pt"
+def test_ecg_predictor_loads_fake_checkpoint_and_predicts(tmp_path):
+    """EcgPredictor itself still works (training/train_ecg.py can still produce a
+    checkpoint for it) - there is just no registry slot wired to it anymore (no ecg
+    model is deployed in this app; see DEMO_DIAGNOSIS.md)."""
+    from app.predictors.ecg import Cnn1dSmall
+
+    ckpt_path = tmp_path / "ecg_best.pt"
+    model = Cnn1dSmall()
+    torch.save(
+        dict(task="hypertension_ecg_screen", arch="cnn1d_small", state_dict=model.state_dict(),
+             input_len=187, threshold=0.5, classes=["normal", "abnormal"]),
+        ckpt_path,
+    )
     predictor = EcgPredictor(ckpt_path)
     assert predictor.input_len == 187
 

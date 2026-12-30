@@ -24,7 +24,7 @@ describe('loadDemoCaseFiles', () => {
   it('fetches each referenced asset into a real File object with the right field', async () => {
     const demoCase: DemoCase = {
       id: 'c1', title: 'Case 1', description: '', patient: { name: 'P', age: 1, sex: 'male' }, note: '',
-      files: { chestXray: '/demo/chest_xray_positive.png', ecg: '/demo/ecg_abnormal.csv' }
+      files: { chestXray: '/demo/images/tb_xray_positive.png', smearCell: '/demo/images/malaria_cell_positive.png' }
     };
     const blob = new Blob(['data'], { type: 'image/png' });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, blob: async () => blob }));
@@ -33,10 +33,8 @@ describe('loadDemoCaseFiles', () => {
 
     expect(files.chestXray).toBeInstanceOf(File);
     expect(files.chestXray?.name).toBe('chest_xray.png');
-    expect(files.ecg).toBeInstanceOf(File);
-    expect(files.ecg?.name).toBe('ecg.csv');
-    expect(files.smearCell).toBeUndefined();
-    expect(files.smearField).toBeUndefined();
+    expect(files.smearCell).toBeInstanceOf(File);
+    expect(files.smearCell?.name).toBe('smear_cell.png');
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 

@@ -30,7 +30,7 @@
   {
     "id": "partial-xray-lab",
     "title": "3. Partial: chest X-ray + lab only",
-    "description": "Only a chest X-ray and lab values are provided - malaria, leukemia, and hypertension should all show as not assessed.",
+    "description": "Only a chest X-ray and lab values are provided - malaria and hypertension should show as not assessed.",
     "patient": { "name": "Demo Patient C", "age": 46, "sex": "female" },
     "lab": { "hba1c": 7.8, "bloodGlucose": 180 },
     "files": {

@@ -58,8 +58,6 @@ function buildAnalyzeForm(input: RunAnalysisInput): FormData {
   if (f) {
     if (f.chestXray) form.append('chest_xray', f.chestXray);
     if (f.smearCell) form.append('smear_cell', f.smearCell);
-    if (f.smearField) form.append('smear_field', f.smearField);
-    if (f.ecg) form.append('ecg', f.ecg);
   }
   return form;
 }
